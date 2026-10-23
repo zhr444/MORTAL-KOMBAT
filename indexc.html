@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MORTAL KOMBAT: Тень Турнира — Аркадный Файтинг</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Russo+One&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --mk-gold: #f59e0b;
+      --mk-red: #dc2626;
+      --mk-dark: #090a0f;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 15%, #1f1209 0%, #090a0f 65%, #040407 100%);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .font-mk {
+      font-family: 'Russo One', 'Inter', sans-serif;
+      letter-spacing: 0.04em;
+    }
+    .mk-border {
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 20px rgba(220, 38, 38, 0.2), inset 0 0 15px rgba(245, 158, 11, 0.1);
+    }
+    .mk-btn {
+      background: linear-gradient(180deg, #2a1810 0%, #140b07 100%);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      color: #fde68a;
+      transition: all 0.15s ease;
+    }
+    .mk-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #b45309 0%, #7c2d12 100%);
+      color: #ffffff;
+      border-color: #fbbf24;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);
+    }
+    .mk-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .mk-btn-active {
+      background: linear-gradient(180deg, #d97706 0%, #991b1b 100%) !important;
+      color: #ffffff !important;
+      border-color: #fef08a !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+    }
+    .touch-btn {
+      background: rgba(20, 20, 30, 0.85);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      color: #f8fafc;
+      transition: transform 0.06s ease, background 0.1s ease;
+      touch-action: manipulation;
+    }
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(245, 158, 11, 0.85);
+      color: #090a0f;
+      transform: scale(0.94);
+    }
+    .fighter-card {
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .fighter-card:hover {
+      transform: translateY(-2px);
+    }
+    .fighter-card.selected-p1 {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+    }
+    .fighter-card.selected-p2 {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.55);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- TOP NAVIGATION / HEADER -->
+  <header class="w-full bg-black/80 border-b border-amber-500/30 px-3 py-2 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 via-red-600 to-black flex items-center justify-center border border-amber-300 shadow-md">
+          <svg class="w-5 h-5 text-amber-100" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-mk text-base sm:text-lg text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 leading-none">
+            MORTAL KOMBAT
+          </h1>
+          <p class="text-[10px] sm:text-xs text-amber-200/70 tracking-wider uppercase">Тень Турнира • Arcade Edition</p>
+        </div>
+      </div>
+
+      <!-- Top Toolbar Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="btnRoster" type="button" class="mk-btn px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1">
+          <span>⚔️</span> <span>Выбор бойцов</span>
+        </button>
+        <button id="btnMoves" type="button" class="mk-btn px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1">
+          <span>📜</span> <span>Приёмы</span>
+        </button>
+        <button id="btnPause" type="button" class="mk-btn px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1">
+          <span id="pauseIcon">⏸</span> <span id="pauseText">Пауза</span>
+        </button>
+        <button id="btnRestart" type="button" class="mk-btn px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1">
+          <span>🔄</span> <span class="hidden sm:inline">Заново</span>
+        </button>
+        <button id="btnAudio" type="button" class="mk-btn px-2.5 py-1.5 rounded text-xs font-semibold flex items-center gap-1" title="Звук Вкл/Выкл">
+          <span id="audioIcon">🔊</span> <span id="audioText" class="hidden md:inline">Звук</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-2 sm:px-4 py-2 flex flex-col gap-2">
+
+    <!-- QUICK STATUS BAR (Mode, Difficulty, Arena, Score) -->
+    <div class="bg-zinc-900/90 border border-amber-500/25 rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-zinc-400">Режим:</span>
+        <div class="inline-flex rounded overflow-hidden border border-amber-500/40">
+          <button id="mode1P" type="button" class="px-2 py-0.5 text-xs font-semibold mk-btn mk-btn-active">1P vs ИИ</button>
+          <button id="mode2P" type="button" class="px-2 py-0.5 text-xs font-semibold mk-btn">2 Игрока</button>
+          <button id="modePractice" type="button" class="px-2 py-0.5 text-xs font-semibold mk-btn">Тренировка</button>
+        </div>
+
+        <div id="aiDiffWrap" class="flex items-center gap-1">
+          <span class="text-zinc-400 ml-1">ИИ:</span>
+          <select id="aiDifficulty" class="bg-zinc-950 text-amber-300 border border-amber-500/40 rounded px-1.5 py-0.5 text-xs focus:outline-none">
+            <option value="easy">Новичок</option>
+            <option value="normal" selected>Воин</option>
+            <option value="hard">Мастер (Шао Кан)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-1">
+          <span class="text-zinc-400">Арена:</span>
+          <select id="arenaSelect" class="bg-zinc-950 text-amber-300 border border-amber-500/40 rounded px-2 py-0.5 text-xs focus:outline-none">
+            <option value="pit">Мост Ямы (The Pit)</option>
+            <option value="temple">Храм Старших Богов</option>
+            <option value="nether">Преисподняя (Netherrealm)</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 text-amber-300 font-semibold">
+          <span>Серия побед P1: <strong id="streakCount" class="text-white">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARENA CANVAS CONTAINER -->
+    <div id="canvasContainer" class="relative w-full aspect-[16/9] max-h-[62vh] min-h-[270px] bg-black rounded-xl overflow-hidden mk-border shadow-2xl">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- OVERLAY: CHARACTER SELECT / START MENU -->
+      <div id="rosterModal" class="absolute inset-0 bg-black/90 backdrop-blur-md z-20 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
+        <div class="text-center">
+          <h2 class="font-mk text-xl sm:text-2xl text-amber-400 tracking-wider uppercase drop-shadow">ВЫБЕРИ СВОЕГО БОЙЦА</h2>
+          <p class="text-xs text-zinc-300 mt-0.5">Кликните на карточку для выбора Игрока 1 и соперника, затем нажмите «В БОЙ!»</p>
+        </div>
+
+        <!-- Selector switch for choosing P1 or P2 slot -->
+        <div class="flex justify-center gap-2 my-2">
+          <button id="selectSlotP1" type="button" class="px-3 py-1 rounded text-xs font-bold border border-amber-400 bg-amber-500/20 text-amber-300">
+            Выбираем: Игрок 1 (<span id="lblSelectedP1">Скорпион</span>)
+          </button>
+          <button id="selectSlotP2" type="button" class="px-3 py-1 rounded text-xs font-bold border border-zinc-700 bg-zinc-800/70 text-red-300">
+            Выбираем: Соперник (<span id="lblSelectedP2">Саб-Зиро</span>)
+          </button>
+        </div>
+
+        <!-- Fighter Grid -->
+        <div id="fighterGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-auto">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/20 mt-2">
+          <div class="text-[11px] text-zinc-400">
+            💡 <span class="text-amber-300 font-semibold">Совет:</span> Зажмите <kbd class="px-1 py-0.5 bg-zinc-800 rounded text-amber-200">S</kbd> + <kbd class="px-1 py-0.5 bg-zinc-800 rounded text-amber-200">F</kbd> для сокрушительного Апперкота!
+          </div>
+          <button id="btnStartFight" type="button" class="font-mk px-6 py-2 rounded-lg text-sm sm:text-base bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white font-bold shadow-lg hover:brightness-110 transition">
+            🔥 В БОЙ! (FIGHT!)
+          </button>
+        </div>
+      </div>
+
+      <!-- OVERLAY: MOVELIST & CONTROLS MODAL -->
+      <div id="movesModal" class="hidden absolute inset-0 bg-black/92 backdrop-blur-md z-20 flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+          <h2 class="font-mk text-lg sm:text-xl text-amber-400">📜 СПИСОК ПРИЁМОВ И УПРАВЛЕНИЕ</h2>
+          <button id="btnCloseMoves" type="button" class="mk-btn px-3 py-1 rounded text-xs font-bold">✕ Закрыть</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-3 text-xs">
+          <div class="bg-zinc-900/90 border border-amber-500/25 rounded-lg p-3">
+            <h3 class="font-bold text-amber-400 text-sm mb-2">⌨️ Клавиатура — Игрок 1</h3>
+            <ul class="space-y-1 text-zinc-200">
+              <li><strong class="text-amber-300">A / D</strong> — Движение влево / вправо</li>
+              <li><strong class="text-amber-300">W</strong> — Прыжок | <strong class="text-amber-300">S</strong> — Присед</li>
+              <li><strong class="text-amber-300">F</strong> — Быстрый удар рукой (серия до 3 ударов)</li>
+              <li><strong class="text-amber-300">G</strong> — Сильный удар ногой</li>
+              <li><strong class="text-amber-300">S + F</strong> — <span class="text-orange-400 font-semibold">Апперкот</span> (подбрасывает вверх)</li>
+              <li><strong class="text-amber-300">S + G</strong> — <span class="text-orange-400 font-semibold">Подсечка</span> (сбивает с ног)</li>
+              <li><strong class="text-amber-300">H</strong> — Блок (снижает урон на 80%)</li>
+              <li><strong class="text-amber-300">R</strong> — Спецприём 1 (25% энергии)</li>
+              <li><strong class="text-amber-300">T</strong> — Спецприём 2 (30% энергии)</li>
+              <li><strong class="text-amber-300">Y</strong> — <span class="text-red-400 font-bold">X-RAY Удар (100% энергии) / FATALITY (в конце боя!)</span></li>
+            </ul>
+          </div>
+
+          <div class="bg-zinc-900/90 border border-red-500/25 rounded-lg p-3">
+            <h3 class="font-bold text-red-400 text-sm mb-2">⌨️ Клавиатура — Игрок 2 (Режим 2P)</h3>
+            <ul class="space-y-1 text-zinc-200">
+              <li><strong class="text-red-300">← / →</strong> — Движение влево / вправо</li>
+              <li><strong class="text-red-300">↑</strong> — Прыжок | <strong class="text-red-300">↓</strong> — Присед</li>
+              <li><strong class="text-red-300">J</strong> — Быстрый удар рукой (комбо x3)</li>
+              <li><strong class="text-red-300">K</strong> — Удар ногой</li>
+              <li><strong class="text-red-300">↓ + J</strong> — Апперкот | <strong class="text-red-300">↓ + K</strong> — Подсечка</li>
+              <li><strong class="text-red-300">L</strong> — Блок</li>
+              <li><strong class="text-red-300">U</strong> — Спецприём 1 (25% энергии)</li>
+              <li><strong class="text-red-300">I</strong> — Спецприём 2 (30% энергии)</li>
+              <li><strong class="text-red-300">O</strong> — <span class="text-red-400 font-bold">X-RAY Удар / FATALITY!</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-zinc-900/90 border border-amber-500/25 rounded-lg p-3 text-xs">
+          <h3 class="font-bold text-amber-400 text-sm mb-1.5">🔥 Уникальные Спецприёмы и Fatality Бойцов</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-zinc-300">
+            <div><span class="text-amber-400 font-bold">Скорпион:</span> [R] Гарпун («Get over here!») • [T] Адское пламя • [Y] Fatality: Дыхание Дракона</div>
+            <div><span class="text-cyan-400 font-bold">Саб-Зиро:</span> [R] Ледяной шар (заморозка) • [T] Ледяной подкат • [Y] Fatality: Абсолютный Ноль</div>
+            <div><span class="text-blue-400 font-bold">Райдэн:</span> [R] Разряд молнии • [T] Полёт грома • [Y] Fatality: Гнев Небес</div>
+            <div><span class="text-fuchsia-400 font-bold">Китана:</span> [R] Стальной веер • [T] Телепорт-удар сверху • [Y] Fatality: Вихрь Клинков</div>
+          </div>
+        </div>
+
+        <div class="text-right mt-2">
+          <button id="btnResumeFromMoves" type="button" class="mk-btn mk-btn-active px-5 py-1.5 rounded font-bold text-xs">Вернуться к бою</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ON-SCREEN ARCADE CONTROLS (TOUCH & MOUSE FRIENDLY) -->
+    <div class="bg-zinc-950/90 border border-amber-500/25 rounded-xl p-2.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <!-- D-Pad / Movement Controls (P1) -->
+      <div class="flex items-center gap-1.5">
+        <span class="text-[11px] text-zinc-400 font-semibold mr-1 hidden md:inline">Движение:</span>
+        <button data-action="left" type="button" class="touch-btn w-11 h-10 sm:w-12 sm:h-11 rounded-lg font-bold text-sm flex flex-col items-center justify-center">
+          <span>◀</span><span class="text-[9px] text-zinc-400">A</span>
+        </button>
+        <div class="flex flex-col gap-1">
+          <button data-action="up" type="button" class="touch-btn w-11 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1">
+            <span>▲</span><span class="text-[9px] text-zinc-400">W</span>
+          </button>
+          <button data-action="down" type="button" class="touch-btn w-11 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1">
+            <span>▼</span><span class="text-[9px] text-zinc-400">S</span>
+          </button>
+        </div>
+        <button data-action="right" type="button" class="touch-btn w-11 h-10 sm:w-12 sm:h-11 rounded-lg font-bold text-sm flex flex-col items-center justify-center">
+          <span>▶</span><span class="text-[9px] text-zinc-400">D</span>
+        </button>
+      </div>
+
+      <!-- Combat / Special Tips Center -->
+      <div id="combatHintBar" class="text-center text-xs text-amber-200/90 px-2 py-1 rounded bg-amber-500/10 border border-amber-500/20">
+        Готовность к бою! Используйте клавиши или кнопки на экране.
+      </div>
+
+      <!-- Action Buttons (P1) -->
+      <div class="flex flex-wrap items-center justify-center gap-1.5">
+        <button data-action="punch" type="button" class="touch-btn px-2.5 py-2 rounded-lg text-xs font-bold border-amber-500/50 flex flex-col items-center">
+          <span>👊 Рука</span><span class="text-[9px] text-amber-300">[F]</span>
+        </button>
+        <button data-action="kick" type="button" class="touch-btn px-2.5 py-2 rounded-lg text-xs font-bold border-amber-500/50 flex flex-col items-center">
+          <span>🦶 Нога</span><span class="text-[9px] text-amber-300">[G]</span>
+        </button>
+        <button data-action="block" type="button" class="touch-btn px-2.5 py-2 rounded-lg text-xs font-bold border-zinc-400/50 flex flex-col items-center">
+          <span>🛡️ Блок</span><span class="text-[9px] text-zinc-300">[H]</span>
+        </button>
+        <button data-action="spec1" type="button" class="touch-btn px-2.5 py-2 rounded-lg text-xs font-bold border-cyan-400/60 flex flex-col items-center">
+          <span>⚡ Спец 1</span><span class="text-[9px] text-cyan-300">[R]</span>
+        </button>
+        <button data-action="spec2" type="button" class="touch-btn px-2.5 py-2 rounded-lg text-xs font-bold border-purple-400/60 flex flex-col items-center">
+          <span>🔥 Спец 2</span><span class="text-[9px] text-purple-300">[T]</span>
+        </button>
+        <button data-action="xray" type="button" class="touch-btn px-3 py-2 rounded-lg text-xs font-extrabold bg-red-950/80 border-red-500 text-red-200 flex flex-col items-center shadow-md">
+          <span>💀 X-RAY / FATALITY</span><span class="text-[9px] text-amber-300">[Y]</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // MORTAL KOMBAT: ТЕНЬ ТУРНИРА — ENGINE & GAME LOGIC
+    // =========================================================================
+
+    const FIGHTERS = {
+      scorpion: {
+        id: 'scorpion',
+        name: 'SCORPION',
+        ruName: 'Скорпион',
+        title: 'Призрак Преисподней',
+        primary: '#f59e0b',
+        secondary: '#b45309',
+        glow: '#ef4444',
+        skin: '#eab676',
+        speed: 5.4,
+        power: 1.05,
+        spec1Name: 'Гарпун Кунай',
+        spec2Name: 'Адское Пламя',
+        fatalityName: 'Дыхание Дракона (TOASTY!)',
+        quote: 'GET OVER HERE!'
+      },
+      subzero: {
+        id: 'subzero',
+        name: 'SUB-ZERO',
+        ruName: 'Саб-Зиро',
+        title: 'Грандмастер Лин Куэй',
+        primary: '#06b6d4',
+        secondary: '#1d4ed8',
+        glow: '#67e8f9',
+        skin: '#e5b887',
+        speed: 5.2,
+        power: 1.0,
+        spec1Name: 'Ледяной Шар',
+        spec2Name: 'Ледяной Подкат',
+        fatalityName: 'Абсолютный Ноль',
+        quote: 'FEEL THE CHILL OF DESPAIR!'
+      },
+      raiden: {
+        id: 'raiden',
+        name: 'RAIDEN',
+        ruName: 'Райдэн',
+        title: 'Бог Грома',
+        primary: '#3b82f6',
+        secondary: '#f8fafc',
+        glow: '#93c5fd',
+        skin: '#f1c27d',
+        speed: 5.3,
+        power: 1.05,
+        spec1Name: 'Разряд Молнии',
+        spec2Name: 'Полёт Грома',
+        fatalityName: 'Гнев Небес',
+        quote: 'THUNDER TAKE YOU!'
+      },
+      kitana: {
+        id: 'kitana',
+        name: 'KITANA',
+        ruName: 'Китана',
+        title: 'Принцесса Эдении',
+        primary: '#d946ef',
+        secondary: '#6b21a8',
+        glow: '#f0abfc',
+        skin: '#ecc19c',
+        speed: 5.9,
+        power: 0.98,
+        spec1Name: 'Стальной Веер',
+        spec2Name: 'Удар из Тени',
+        fatalityName: 'Вихрь Клинков',
+        quote: 'YOU WILL LEARN RESPECT!'
+      }
+    };
+
+    // --- SOUND SYNTHESIZER (WEB AUDIO API) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      play(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        if (type === 'hit') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'heavy') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(120, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.24);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (type === 'block') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.07);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'special') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.linearRampToValueAtTime(680, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.28);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.29);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'gong') {
+          [110, 165, 220, 277].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.18 / (idx + 1), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.92);
+          });
+        } else if (type === 'fatality') {
+          [98, 92.5, 82.4].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+            gain.gain.setValueAtTime(0.25, now + idx * 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.008, now + idx * 0.22 + 0.55);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.22);
+            osc.stop(now + idx * 0.22 + 0.56);
+          });
+        }
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // --- GLOBAL STATE ---
+    const W = 960;
+    const H = 540;
+    const GROUND_Y = 455;
+
+    let canvas, ctx;
+    let gameMode = '1p'; // '1p', '2p', 'practice'
+    let aiDifficulty = 'normal';
+    let currentArena = 'pit';
+    let choosingSlot = 'p1';
+    let selectedP1 = 'scorpion';
+    let selectedP2 = 'subzero';
+    let winStreak = 0;
+
+    let gameState = 'menu'; // 'menu', 'intro', 'fight', 'finish_him', 'fatality_anim', 'round_over', 'match_over', 'paused'
+    let roundNumber = 1;
+    let roundTimer = 99;
+    let lastTimerTick = 0;
+    let stateTimer = 0;
+    let screenShake = 0;
+    let slowMoFactor = 1;
+    let xrayFlash = 0;
+    let fatalityText = '';
+
+    let bannerMain = '';
+    let bannerSub = '';
+    let bannerColor = '#f59e0b';
+
+    const keys = {};
+    const touchActions = {
+      left: false, right: false, up: false, down: false
+    };
+
+    let particles = [];
+    let projectiles = [];
+    let hazards = []; // ground pillars / lightning strikes
+    let torches = [180, 480, 780];
+
+    // --- FIGHTER CLASS ---
+    class Fighter {
+      constructor(config, isP1) {
+        this.cfg = config;
+        this.isP1 = isP1;
+        this.roundsWon = 0;
+        this.resetForRound();
+      }
+
+      resetForRound() {
+        this.x = this.isP1 ? 240 : 720;
+        this.y = GROUND_Y;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = this.isP1 ? 1 : -1;
+        this.hp = 100;
+        this.displayHp = 100;
+        this.energy = gameMode === 'practice' ? 100 : 25;
+
+        this.state = 'idle'; // idle, walk, jump, crouch, attack, hit, knockdown, frozen, dizzy, dead, victory, charred, shattered
+        this.stateTicks = 0;
+        this.attackType = null; // punch, kick, uppercut, sweep, spec1, spec2, xray
+        this.attackHasHit = false;
+        this.comboCount = 0;
+        this.comboTimer = 0;
+        this.frozenTicks = 0;
+        this.blocking = false;
+        this.crouching = false;
+        this.animPhase = Math.random() * 10;
+      }
+
+      get width() { return 58; }
+      get height() { return this.crouching ? 82 : 122; }
+
+      canAct() {
+        return ['idle', 'walk', 'crouch', 'jump'].includes(this.state) && this.frozenTicks <= 0;
+      }
+
+      startAttack(type, opponent) {
+        if (!this.canAct()) return;
+
+        if (type === 'spec1') {
+          if (this.energy < 25) {
+            setHint('Недостаточно энергии для Спецприёма 1 (нужно 25%)!');
+            return;
+          }
+          this.energy = Math.max(0, this.energy - 25);
+        } else if (type === 'spec2') {
+          if (this.energy < 30) {
+            setHint('Недостаточно энергии для Спецприёма 2 (нужно 30%)!');
+            return;
+          }
+          this.energy = Math.max(0, this.energy - 30);
+        } else if (type === 'xray') {
+          // Check if Finish Him state -> trigger FATALITY!
+          if (gameState === 'finish_him' && opponent.state === 'dizzy') {
+            triggerFatality(this, opponent);
+            return;
+          }
+          if (this.energy < 100 && this.hp > 30) {
+            setHint('X-RAY требует 100% энергии или здоровье ниже 30%!');
+            return;
+          }
+          this.energy = 0;
+          xrayFlash = 18;
+          slowMoFactor = 0.35;
+          setTimeout(() => { slowMoFactor = 1; }, 650);
+        }
+
+        this.state = 'attack';
+        this.attackType = type;
+        this.stateTicks = 0;
+        this.attackHasHit = false;
+
+        if (type === 'punch' || type === 'kick') {
+          sfx.play('hit');
+        } else if (type === 'uppercut' || type === 'sweep' || type === 'xray') {
+          sfx.play('heavy');
+        } else {
+          sfx.play('special');
+        }
+
+        // Handle immediate Special Effects
+        if (type === 'spec1') {
+          spawnSpecial1(this, opponent);
+        } else if (type === 'spec2') {
+          spawnSpecial2(this, opponent);
+        }
+      }
+
+      update(opponent) {
+        this.animPhase += 0.14;
+        if (this.displayHp > this.hp) {
+          this.displayHp = Math.max(this.hp, this.displayHp - 0.6);
+        }
+        if (gameMode === 'practice') {
+          this.energy = 100;
+          if (this.hp < 100 && this.state === 'idle') this.hp = Math.min(100, this.hp + 0.4);
+        } else {
+          this.energy = Math.min(100, this.energy + 0.045);
+        }
+
+        if (this.comboTimer > 0) {
+          this.comboTimer--;
+          if (this.comboTimer === 0) this.comboCount = 0;
+        }
+
+        // Frozen check
+        if (this.frozenTicks > 0) {
+          this.frozenTicks--;
+          this.vx = 0;
+          if (this.frozenTicks === 0 && this.state === 'frozen') {
+            this.state = 'idle';
+          }
+          return;
+        }
+
+        // Gravity & vertical physics
+        if (this.y < GROUND_Y || this.vy < 0) {
+          this.y += this.vy;
+          this.vy += 0.85;
+          if (this.y >= GROUND_Y) {
+            this.y = GROUND_Y;
+            this.vy = 0;
+            if (this.state === 'jump') this.state = 'idle';
+          }
+        }
+
+        // State machine progression
+        this.stateTicks++;
+
+        if (this.state === 'hit') {
+          this.vx *= 0.82;
+          if (this.stateTicks > 16) this.state = 'idle';
+        } else if (this.state === 'knockdown') {
+          this.vx *= 0.86;
+          if (this.stateTicks > 42) {
+            if (this.hp <= 0 && gameState !== 'finish_him') {
+              this.state = 'dead';
+            } else {
+              this.state = 'idle';
+            }
+          }
+        } else if (this.state === 'dizzy') {
+          this.vx = 0;
+        } else if (this.state === 'attack') {
+          const durations = {
+            punch: 16,
+            kick: 22,
+            uppercut: 28,
+            sweep: 24,
+            spec1: 26,
+            spec2: 28,
+            xray: 34
+          };
+          const maxTicks = durations[this.attackType] || 20;
+
+          // Special movement during spec2
+          if (this.attackType === 'spec2') {
+            if (this.cfg.id === 'subzero' || this.cfg.id === 'raiden') {
+              this.vx = this.facing * 11.5;
+            }
+          } else if (this.attackType === 'xray') {
+            if (this.stateTicks < 12) this.vx = this.facing * 8;
+            else this.vx = 0;
+          } else {
+            this.vx *= 0.7;
+          }
+
+          // Active hit frame window
+          if (!this.attackHasHit && this.stateTicks >= 6 && this.stateTicks <= maxTicks - 6) {
+            if (this.attackType !== 'spec1') {
+              checkMeleeHit(this, opponent);
+            }
+          }
+
+          if (this.stateTicks >= maxTicks) {
+            this.state = this.y < GROUND_Y ? 'jump' : 'idle';
+            this.attackType = null;
+            this.vx = 0;
+          }
+        }
+
+        // Apply horizontal velocity and boundaries
+        this.x += this.vx;
+        this.x = Math.max(48, Math.min(W - 48, this.x));
+
+        // Prevent overlapping pushbox
+        const dx = opponent.x - this.x;
+        const minDist = 52;
+        if (Math.abs(dx) < minDist && Math.abs(this.y - opponent.y) < 70) {
+          const push = (minDist - Math.abs(dx)) * 0.5;
+          if (dx >= 0) {
+            this.x = Math.max(48, this.x - push);
+            opponent.x = Math.min(W - 48, opponent.x + push);
+          } else {
+            this.x = Math.min(W - 48, this.x + push);
+            opponent.x = Math.max(48, opponent.x - push);
+          }
+        }
+
+        // Auto-face opponent when idle/walking
+        if (['idle', 'walk', 'crouch'].includes(this.state)) {
+          this.facing = opponent.x >= this.x ? 1 : -1;
+        }
+      }
+    }
+
+    let p1, p2;
+
+    // --- SPECIAL MOVES & PROJECTILES ---
+    function spawnSpecial1(attacker, defender) {
+      const id = attacker.cfg.id;
+      const startX = attacker.x + attacker.facing * 42;
+      const startY = attacker.y - 72;
+
+      if (id === 'scorpion') {
+        // Kunai Spear with rope
+        projectiles.push({
+          owner: attacker,
+          type: 'spear',
+          x: startX,
+          y: startY,
+          originX: startX,
+          vx: attacker.facing * 15,
+          radius: 14,
+          damage: 11,
+          color: '#f59e0b',
+          life: 42
+        });
+        showFloatingBanner(attacker.cfg.quote, '#f59e0b', 45);
+      } else if (id === 'subzero') {
+        // Ice Freeze Ball
+        projectiles.push({
+          owner: attacker,
+          type: 'iceball',
+          x: startX,
+          y: startY,
+          vx: attacker.facing * 11.5,
+          radius: 16,
+          damage: 8,
+          color: '#38bdf8',
+          life: 60
+        });
+      } else if (id === 'raiden') {
+        // Lightning Bolt
+        projectiles.push({
+          owner: attacker,
+          type: 'lightning',
+          x: startX,
+          y: startY,
+          vx: attacker.facing * 14,
+          radius: 15,
+          damage: 12,
+          color: '#60a5fa',
+          life: 55
+        });
+      } else if (id === 'kitana') {
+        // Steel Fan
+        projectiles.push({
+          owner: attacker,
+          type: 'fan',
+          x: startX,
+          y: startY,
+          vx: attacker.facing * 13.5,
+          radius: 16,
+          damage: 12,
+          color: '#e879f9',
+          angle: 0,
+          life: 58
+        });
+      }
+    }
+
+    function spawnSpecial2(attacker, defender) {
+      const id = attacker.cfg.id;
+      if (id === 'scorpion') {
+        // Hellfire Pillar under opponent
+        hazards.push({
+          owner: attacker,
+          type: 'hellfire',
+          x: defender.x,
+          y: GROUND_Y,
+          width: 66,
+          ticks: 0,
+          maxTicks: 34,
+          hasHit: false,
+          damage: 15
+        });
+        spawnParticles(defender.x, GROUND_Y - 20, '#f97316', 22);
+      } else if (id === 'kitana') {
+        // Shadow Teleport behind/above opponent
+        spawnParticles(attacker.x, attacker.y - 60, '#d946ef', 20);
+        const targetX = Math.max(65, Math.min(W - 65, defender.x - attacker.facing * 55));
+        attacker.x = targetX;
+        attacker.y = GROUND_Y - 95;
+        attacker.vy = 4;
+        attacker.facing = defender.x >= attacker.x ? 1 : -1;
+        spawnParticles(attacker.x, attacker.y - 40, '#f0abfc', 20);
+      }
+      // Sub-Zero slide and Raiden torpedo are handled as rushing melee attacks in Fighter.update()
+    }
+
+    function checkMeleeHit(attacker, defender) {
+      if (defender.state === 'dead' || defender.state === 'charred' || defender.state === 'shattered') return;
+
+      const reachMap = {
+        punch: 76,
+        kick: 94,
+        uppercut: 82,
+        sweep: 96,
+        spec2: 88,
+        xray: 105
+      };
+      const reach = reachMap[attacker.attackType] || 80;
+      const dx = (defender.x - attacker.x) * attacker.facing;
+      const dy = Math.abs(defender.y - attacker.y);
+
+      if (dx >= -15 && dx <= reach && dy < 88) {
+        attacker.attackHasHit = true;
+        const dmgMap = {
+          punch: 6,
+          kick: 9,
+          uppercut: 14,
+          sweep: 10,
+          spec2: 14,
+          xray: 28
+        };
+        const baseDmg = (dmgMap[attacker.attackType] || 8) * attacker.cfg.power;
+        const knockup = attacker.attackType === 'uppercut' || attacker.attackType === 'xray';
+        const knockdown = attacker.attackType === 'sweep' || attacker.attackType === 'spec2' || knockup;
+
+        applyDamage(attacker, defender, baseDmg, {
+          knockdown,
+          knockup,
+          isXray: attacker.attackType === 'xray'
+        });
+
+        if (attacker.attackType === 'uppercut' && !defender.blocking) {
+          showFloatingBanner('TOASTY! АППЕРКОТ!', '#f59e0b', 45);
+        } else if (attacker.attackType === 'xray' && !defender.blocking) {
+          showFloatingBanner('💀 X-RAY CRUSH! 💀', '#ef4444', 55);
+        }
+      }
+    }
+
+    function applyDamage(attacker, defender, amount, opts = {}) {
+      if (gameState !== 'fight' && gameState !== 'finish_him') return;
+
+      // If in Finish Him state, any regular hit finishes the opponent
+      if (gameState === 'finish_him') {
+        defender.hp = 0;
+        defender.state = 'dead';
+        spawnParticles(defender.x, defender.y - 65, '#dc2626', 30);
+        endRound(attacker);
+        return;
+      }
+
+      const isBlocked = defender.blocking && !opts.unblockable;
+      const finalDmg = isBlocked ? Math.max(1, amount * 0.2) : amount;
+
+      defender.hp = Math.max(0, defender.hp - finalDmg);
+      attacker.energy = Math.min(100, attacker.energy + (isBlocked ? 4 : 9));
+      defender.energy = Math.min(100, defender.energy + 6);
+
+      if (isBlocked) {
+        sfx.play('block');
+        defender.vx = attacker.facing * 4.5;
+        spawnParticles(defender.x, defender.y - 70, '#cbd5e1', 10);
+      } else {
+        sfx.play(opts.knockup || opts.isXray ? 'heavy' : 'hit');
+        attacker.comboCount++;
+        attacker.comboTimer = 55;
+        screenShake = opts.isXray ? 16 : (opts.knockdown ? 9 : 4);
+
+        spawnParticles(defender.x, defender.y - 75, '#dc2626', opts.isXray ? 35 : 16);
+
+        if (opts.freeze) {
+          defender.frozenTicks = 95;
+          defender.state = 'frozen';
+          spawnParticles(defender.x, defender.y - 60, '#38bdf8', 24);
+          setHint(`${defender.cfg.ruName} заморожен!`);
+        } else if (opts.pullToAttacker) {
+          defender.x = attacker.x + attacker.facing * 62;
+          defender.state = 'hit';
+          defender.stateTicks = -18; // extra stun
+          setHint('GET OVER HERE! Противник притянут для комбо!');
+        } else if (opts.knockup) {
+          defender.state = 'knockdown';
+          defender.stateTicks = 0;
+          defender.vy = -12.5;
+          defender.vx = attacker.facing * 6.5;
+        } else if (opts.knockdown) {
+          defender.state = 'knockdown';
+          defender.stateTicks = 0;
+          defender.vy = -6;
+          defender.vx = attacker.facing * 7.5;
+        } else {
+          defender.state = 'hit';
+          defender.stateTicks = 0;
+          defender.vx = attacker.facing * 4.5;
+        }
+      }
+
+      // Check round end
+      if (defender.hp <= 0) {
+        handleHealthZero(attacker, defender);
+      }
+    }
+
+    function handleHealthZero(winner, loser) {
+      if (gameMode === 'practice') {
+        loser.hp = 100;
+        setHint('Тренировка: Здоровье соперника восстановлено!');
+        return;
+      }
+
+      // If this win gives the winner 2 rounds, trigger FINISH HIM!
+      if (winner.roundsWon + 1 >= 2 && gameState === 'fight') {
+        gameState = 'finish_him';
+        stateTimer = 330; // ~5.5 seconds to do Fatality
+        loser.hp = 1;
+        loser.state = 'dizzy';
+        loser.frozenTicks = 0;
+        sfx.play('fatality');
+        showFloatingBanner('FINISH HIM!', '#dc2626', 180);
+        setHint(`💀 FINISH HIM! Нажмите [Y] или кнопку «X-RAY / FATALITY» для добивания (${winner.cfg.fatalityName})!`);
+      } else {
+        loser.state = 'dead';
+        endRound(winner);
+      }
+    }
+
+    function triggerFatality(winner, loser) {
+      gameState = 'fatality_anim';
+      stateTimer = 170;
+      screenShake = 22;
+      sfx.play('fatality');
+      fatalityText = `FATALITY! ${winner.cfg.fatalityName}`;
+      showFloatingBanner('FATALITY!', '#dc2626', 165);
+
+      // Visual transformation on loser
+      if (winner.cfg.id === 'scorpion' || winner.cfg.id === 'raiden') {
+        loser.state = 'charred';
+        spawnParticles(loser.x, loser.y - 60, '#f97316', 55);
+        spawnParticles(loser.x, loser.y - 90, '#ef4444', 40);
+      } else {
+        loser.state = 'shattered';
+        const shardColor = winner.cfg.id === 'subzero' ? '#38bdf8' : '#e879f9';
+        spawnParticles(loser.x, loser.y - 60, shardColor, 55);
+        spawnParticles(loser.x, loser.y - 60, '#dc2626', 35);
+      }
+      loser.hp = 0;
+    }
+
+    function endRound(winner) {
+      winner.roundsWon++;
+      winner.state = 'victory';
+
+      if (winner.roundsWon >= 2) {
+        gameState = 'match_over';
+        stateTimer = 180;
+        if (winner.isP1) {
+          winStreak++;
+          document.getElementById('streakCount').textContent = String(winStreak);
+        } else if (gameMode === '1p') {
+          winStreak = 0;
+          document.getElementById('streakCount').textContent = '0';
+        }
+        showFloatingBanner(`${winner.cfg.name} WINS!`, winner.cfg.primary, 180);
+        setHint(`🏆 Победитель матча: ${winner.cfg.ruName}! Нажмите «Заново» или выберите новых бойцов.`);
+      } else {
+        gameState = 'round_over';
+        stateTimer = 120;
+        showFloatingBanner(`РАУНД ЗА ${winner.cfg.name}!`, winner.cfg.primary, 110);
+      }
+    }
+
+    // --- AI CONTROLLER ---
+    function updateAI(ai, target) {
+      if (gameState !== 'fight' && gameState !== 'finish_him') return;
+      if (!ai.canAct()) return;
+
+      const dx = Math.abs(target.x - ai.x);
+      const diffParams = {
+        easy: { aggro: 0.025, specialRate: 0.008, blockRate: 0.15 },
+        normal: { aggro: 0.055, specialRate: 0.02, blockRate: 0.38 },
+        hard: { aggro: 0.095, specialRate: 0.038, blockRate: 0.68 }
+      }[aiDifficulty] || { aggro: 0.055, specialRate: 0.02, blockRate: 0.38 };
+
+      // Reactive blocking when player attacks nearby
+      if (target.state === 'attack' && dx < 120 && Math.random() < diffParams.blockRate) {
+        ai.blocking = true;
+        ai.vx = 0;
+        return;
+      }
+      ai.blocking = false;
+
+      // Finish Him AI fatality
+      if (gameState === 'finish_him' && target.state === 'dizzy') {
+        if (dx > 90) {
+          ai.vx = ai.facing * ai.cfg.speed;
+          ai.state = 'walk';
+        } else {
+          triggerFatality(ai, target);
+        }
+        return;
+      }
+
+      // Movement & spacing
+      if (dx > 135) {
+        if (Math.random() < diffParams.specialRate && ai.energy >= 25) {
+          ai.startAttack(Math.random() < 0.65 ? 'spec1' : 'spec2', target);
+          return;
+        }
+        ai.vx = ai.facing * ai.cfg.speed * 0.88;
+        ai.state = 'walk';
+      } else if (dx <= 135) {
+        ai.vx = 0;
+        ai.state = 'idle';
+        if (Math.random() < diffParams.aggro) {
+          if (ai.energy >= 100 && Math.random() < 0.35) {
+            ai.startAttack('xray', target);
+          } else {
+            const roll = Math.random();
+            if (roll < 0.32) ai.startAttack('punch', target);
+            else if (roll < 0.6) ai.startAttack('kick', target);
+            else if (roll < 0.8) ai.startAttack('uppercut', target);
+            else ai.startAttack('sweep', target);
+          }
+        }
+      }
+    }
+
+    // --- PLAYER INPUT HANDLER ---
+    function updatePlayerInput(fighter, opponent, isPlayerOne) {
+      if (gameState !== 'fight' && gameState !== 'finish_him') return;
+      if (!fighter.canAct()) return;
+
+      const left = isPlayerOne ? (keys['KeyA'] || touchActions.left) : keys['ArrowLeft'];
+      const right = isPlayerOne ? (keys['KeyD'] || touchActions.right) : keys['ArrowRight'];
+      const up = isPlayerOne ? (keys['KeyW'] || touchActions.up) : keys['ArrowUp'];
+      const down = isPlayerOne ? (keys['KeyS'] || touchActions.down) : keys['ArrowDown'];
+      const block = isPlayerOne ? (keys['KeyH'] || touchActions.block) : (keys['KeyL'] || keys['Numpad3']);
+
+      fighter.blocking = Boolean(block);
+      fighter.crouching = Boolean(down) && fighter.y >= GROUND_Y;
+
+      if (fighter.blocking) {
+        fighter.vx = 0;
+        fighter.state = 'idle';
+        return;
+      }
+
+      if (up && fighter.y >= GROUND_Y) {
+        fighter.vy = -14.5;
+        fighter.state = 'jump';
+      }
+
+      if (fighter.crouching) {
+        fighter.vx = 0;
+        fighter.state = 'crouch';
+      } else if (left) {
+        fighter.vx = -fighter.cfg.speed;
+        if (fighter.y >= GROUND_Y) fighter.state = 'walk';
+      } else if (right) {
+        fighter.vx = fighter.cfg.speed;
+        if (fighter.y >= GROUND_Y) fighter.state = 'walk';
+      } else {
+        fighter.vx = 0;
+        if (fighter.y >= GROUND_Y) fighter.state = 'idle';
+      }
+    }
+
+    function triggerActionForPlayer(fighter, opponent, action) {
+      if (gameState !== 'fight' && gameState !== 'finish_him') return;
+      if (!fighter || !fighter.canAct()) return;
+
+      if (action === 'punch') {
+        fighter.startAttack(fighter.crouching ? 'uppercut' : 'punch', opponent);
+      } else if (action === 'kick') {
+        fighter.startAttack(fighter.crouching ? 'sweep' : 'kick', opponent);
+      } else if (action === 'spec1') {
+        fighter.startAttack('spec1', opponent);
+      } else if (action === 'spec2') {
+        fighter.startAttack('spec2', opponent);
+      } else if (action === 'xray') {
+        fighter.startAttack('xray', opponent);
+      }
+    }
+
+    // --- PARTICLES & FX ---
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 6.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: 3 + Math.random() * 4.5,
+          color,
+          life: 18 + Math.floor(Math.random() * 18),
+          maxLife: 36
+        });
+      }
+    }
+
+    function showFloatingBanner(text, color = '#f59e0b', duration = 65) {
+      bannerMain = text;
+      bannerColor = color;
+      bannerSub = '';
+      bannerTimer = duration;
+    }
+    let bannerTimer = 0;
+
+    function setHint(text) {
+      const el = document.getElementById('combatHintBar');
+      if (el) el.textContent = text;
+    }
+
+    // --- MATCH & ROUND MANAGEMENT ---
+    function startNewMatch() {
+      p1 = new Fighter(FIGHTERS[selectedP1], true);
+      p2 = new Fighter(FIGHTERS[selectedP2], false);
+      roundNumber = 1;
+      fatalityText = '';
+      startRound();
+    }
+
+    function startRound() {
+      p1.resetForRound();
+      p2.resetForRound();
+      projectiles = [];
+      hazards = [];
+      particles = [];
+      roundTimer = 99;
+      lastTimerTick = performance.now();
+      gameState = 'intro';
+      stateTimer = 75;
+      sfx.play('gong');
+      showFloatingBanner(`РАУНД ${roundNumber}`, '#f59e0b', 55);
+      setHint(`${p1.cfg.ruName} против ${p2.cfg.ruName}! Приготовьтесь к бою!`);
+    }
+
+    // --- RENDERING ARENA, FIGHTERS & HUD ---
+    function drawArena() {
+      if (currentArena === 'pit') {
+        // Night Moon & Pit Bridge
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#070b19');
+        grad.addColorStop(0.55, '#1e1b4b');
+        grad.addColorStop(1, '#09050a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Giant Full Moon
+        ctx.save();
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.92)';
+        ctx.shadowColor = '#fde68a';
+        ctx.shadowBlur = 45;
+        ctx.beginPath();
+        ctx.arc(W * 0.5, 135, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Distant Silhouette Mountains & Spikes
+        ctx.fillStyle = '#0f1021';
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.lineTo(140, 290);
+        ctx.lineTo(310, 385);
+        ctx.lineTo(500, 265);
+        ctx.lineTo(710, 375);
+        ctx.lineTo(860, 280);
+        ctx.lineTo(W, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+      } else if (currentArena === 'temple') {
+        // Elder Gods Temple
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#041f1e');
+        grad.addColorStop(0.6, '#0f292f');
+        grad.addColorStop(1, '#080c0e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Glowing Soul Portal in center
+        ctx.save();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 30;
+        ctx.beginPath();
+        ctx.arc(W * 0.5, 225, 82, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+      } else {
+        // Netherrealm Lava Pit
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#1f0606');
+        grad.addColorStop(0.65, '#450a0a');
+        grad.addColorStop(1, '#7c2d12');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Lava glow on horizon
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+        ctx.fillRect(0, GROUND_Y - 50, W, 50);
+      }
+
+      // Background Torches / Pillars
+      torches.forEach((tx, idx) => {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(tx - 10, GROUND_Y - 145, 20, 145);
+        const flicker = Math.sin(performance.now() * 0.015 + idx) * 5;
+        const flameColor = currentArena === 'temple' ? '#10b981' : '#f97316';
+        ctx.save();
+        ctx.fillStyle = flameColor;
+        ctx.shadowColor = flameColor;
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(tx, GROUND_Y - 155, 13 + flicker * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Stone Bridge / Arena Floor
+      const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+      floorGrad.addColorStop(0, '#374151');
+      floorGrad.addColorStop(0.25, '#1f2937');
+      floorGrad.addColorStop(1, '#090a0f');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(W, GROUND_Y);
+      ctx.stroke();
+
+      // Floor tiles perspective lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i <= 12; i++) {
+        const xTop = (W / 12) * i;
+        const xBot = (xTop - W / 2) * 1.35 + W / 2;
+        ctx.beginPath();
+        ctx.moveTo(xTop, GROUND_Y);
+        ctx.lineTo(xBot, H);
+        ctx.stroke();
+      }
+    }
+
+    function drawFighter(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 34, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Special fatal states (Charred skeleton / Shattered)
+      if (f.state === 'charred') {
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -102, 12, 0, Math.PI * 2); // Skull
+        ctx.moveTo(0, -90);
+        ctx.lineTo(0, -40); // Spine
+        ctx.moveTo(-16, -75);
+        ctx.lineTo(16, -75); // Ribs
+        ctx.moveTo(0, -40);
+        ctx.lineTo(-14, 0);
+        ctx.moveTo(0, -40);
+        ctx.lineTo(14, 0);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      if (f.state === 'shattered') {
+        ctx.restore();
+        return;
+      }
+
+      ctx.scale(f.facing, 1);
+
+      if (f.state === 'knockdown' || f.state === 'dead') {
+        ctx.translate(0, -18);
+        ctx.rotate(-Math.PI / 2);
+      }
+
+      const isCrouch = f.crouching;
+      const bodyTop = isCrouch ? -78 : -114;
+      const torsoH = isCrouch ? 38 : 52;
+      const walkBob = f.state === 'walk' ? Math.sin(f.animPhase * 2) * 4 : Math.sin(f.animPhase) * 1.5;
+
+      // Frozen ice overlay
+      if (f.frozenTicks > 0) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-30, bodyTop - 22, 60, -bodyTop + 22);
+        ctx.strokeRect(-30, bodyTop - 22, 60, -bodyTop + 22);
+      }
+
+      // Legs
+      const legSwing = f.state === 'walk' ? Math.sin(f.animPhase * 2) * 14 : 0;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 13;
+      ctx.lineCap = 'round';
+
+      // Back Leg
+      ctx.beginPath();
+      ctx.moveTo(-8, bodyTop + torsoH);
+      ctx.lineTo(-12 - legSwing, 0);
+      ctx.stroke();
+
+      // Front Leg (or Kick Animation)
+      ctx.beginPath();
+      ctx.moveTo(8, bodyTop + torsoH);
+      if (f.state === 'attack' && (f.attackType === 'kick' || f.attackType === 'sweep')) {
+        const kickY = f.attackType === 'sweep' ? -8 : -64;
+        ctx.lineTo(54, kickY);
+      } else {
+        ctx.lineTo(14 + legSwing, 0);
+      }
+      ctx.stroke();
+
+      // Shin guards in fighter primary color
+      ctx.strokeStyle = f.cfg.primary;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(10, -24);
+      ctx.lineTo(14 + legSwing, -4);
+      ctx.stroke();
+
+      // Torso + Ninja Tabard V-Vest
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-19, bodyTop + walkBob, 38, torsoH);
+
+      ctx.fillStyle = f.cfg.primary;
+      ctx.beginPath();
+      ctx.moveTo(-21, bodyTop + walkBob);
+      ctx.lineTo(21, bodyTop + walkBob);
+      ctx.lineTo(9, bodyTop + torsoH + walkBob);
+      ctx.lineTo(-9, bodyTop + torsoH + walkBob);
+      ctx.closePath();
+      ctx.fill();
+
+      // Belt Sash
+      ctx.fillStyle = f.cfg.secondary;
+      ctx.fillRect(-20, bodyTop + torsoH - 9 + walkBob, 40, 8);
+
+      // Head & Mask
+      const headY = bodyTop - 16 + walkBob;
+      ctx.fillStyle = f.cfg.skin;
+      ctx.beginPath();
+      ctx.arc(0, headY, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ninja Hood / Mask
+      ctx.fillStyle = f.cfg.primary;
+      ctx.beginPath();
+      ctx.arc(0, headY, 15.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-15, headY, 30, 11); // Lower face mask
+
+      // Glowing Eyes
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(3, headY - 4, 7, 3);
+
+      // Raiden Iconic Conical Straw Hat
+      if (f.cfg.id === 'raiden') {
+        ctx.fillStyle = '#fde68a';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-28, headY - 6);
+        ctx.lineTo(0, headY - 25);
+        ctx.lineTo(28, headY - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Arms (Punch / Uppercut / Block)
+      ctx.strokeStyle = f.cfg.skin;
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      const shoulderY = bodyTop + 10 + walkBob;
+      ctx.moveTo(6, shoulderY);
+
+      if (f.blocking) {
+        ctx.lineTo(18, shoulderY - 18);
+      } else if (f.state === 'attack' && f.attackType === 'punch') {
+        ctx.lineTo(52, shoulderY - 2);
+      } else if (f.state === 'attack' && f.attackType === 'uppercut') {
+        ctx.lineTo(38, shoulderY - 48);
+      } else if (f.state === 'attack' && f.attackType === 'xray') {
+        ctx.lineTo(58, shoulderY - 10);
+      } else {
+        ctx.lineTo(22, shoulderY + 12);
+      }
+      ctx.stroke();
+
+      // Dizzy stars when in Finish Him
+      if (f.state === 'dizzy') {
+        for (let i = 0; i < 3; i++) {
+          const a = f.animPhase * 2 + (i * Math.PI * 2) / 3;
+          const sx = Math.cos(a) * 22;
+          const sy = headY - 24 + Math.sin(a) * 6;
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawProjectilesAndHazards() {
+      // Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        pr.x += pr.vx;
+        pr.life--;
+
+        ctx.save();
+        if (pr.type === 'spear') {
+          // Rope back to Scorpion
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(pr.owner.x, pr.owner.y - 72);
+          ctx.lineTo(pr.x, pr.y);
+          ctx.stroke();
+
+          // Kunai Tip
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(pr.x + (pr.vx > 0 ? 14 : -14), pr.y);
+          ctx.lineTo(pr.x, pr.y - 7);
+          ctx.lineTo(pr.x, pr.y + 7);
+          ctx.closePath();
+          ctx.fill();
+        } else if (pr.type === 'iceball') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.shadowColor = '#7dd3fc';
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.type === 'lightning') {
+          ctx.strokeStyle = '#93c5fd';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#3b82f6';
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.moveTo(pr.x - 18, pr.y - 6);
+          ctx.lineTo(pr.x, pr.y + 7);
+          ctx.lineTo(pr.x + 18, pr.y - 4);
+          ctx.stroke();
+        } else if (pr.type === 'fan') {
+          pr.angle += 0.35;
+          ctx.translate(pr.x, pr.y);
+          ctx.rotate(pr.angle);
+          ctx.fillStyle = '#f0abfc';
+          ctx.strokeStyle = '#d946ef';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Hit detection against target
+        const target = pr.owner.isP1 ? p2 : p1;
+        if (Math.abs(pr.x - target.x) < 36 && Math.abs(pr.y - (target.y - 65)) < 65) {
+          applyDamage(pr.owner, target, pr.damage, {
+            freeze: pr.type === 'iceball',
+            pullToAttacker: pr.type === 'spear'
+          });
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        if (pr.life <= 0 || pr.x < 0 || pr.x > W) {
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Ground Hazards (Hellfire pillar)
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const hz = hazards[i];
+        hz.ticks++;
+        const target = hz.owner.isP1 ? p2 : p1;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(hz.x, GROUND_Y - 190, hz.x, GROUND_Y);
+        grad.addColorStop(0, 'rgba(239, 68, 68, 0)');
+        grad.addColorStop(0.5, 'rgba(249, 115, 22, 0.75)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0.95)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(hz.x - hz.width / 2, GROUND_Y - 180, hz.width, 180);
+        ctx.restore();
+
+        if (!hz.hasHit && hz.ticks > 8 && Math.abs(target.x - hz.x) < hz.width * 0.65 && target.y > GROUND_Y - 60) {
+          hz.hasHit = true;
+          applyDamage(hz.owner, target, hz.damage, { knockup: true });
+        }
+
+        if (hz.ticks >= hz.maxTicks) {
+          hazards.splice(i, 1);
+        }
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.28;
+        pt.life--;
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        ctx.globalAlpha = 1;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawHUD() {
+      const pad = 28;
+      const barW = 365;
+      const barH = 24;
+      const topY = 22;
+
+      // P1 Health Bar Background
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.fillRect(pad, topY, barW, barH);
+
+      // P1 Damage Trail (Yellow/Red)
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(pad + 2, topY + 2, ((barW - 4) * p1.displayHp) / 100, barH - 4);
+
+      // P1 Actual HP
+      const p1Grad = ctx.createLinearGradient(pad, topY, pad + barW, topY);
+      p1Grad.addColorStop(0, '#16a34a');
+      p1Grad.addColorStop(0.5, '#eab308');
+      p1Grad.addColorStop(1, '#ef4444');
+      ctx.fillStyle = p1Grad;
+      ctx.fillRect(pad + 2, topY + 2, ((barW - 4) * p1.hp) / 100, barH - 4);
+      ctx.strokeRect(pad, topY, barW, barH);
+
+      // P2 Health Bar Background (fills right to left)
+      const p2X = W - pad - barW;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(p2X, topY, barW, barH);
+
+      const p2TrailW = ((barW - 4) * p2.displayHp) / 100;
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(p2X + barW - 2 - p2TrailW, topY + 2, p2TrailW, barH - 4);
+
+      const p2HpW = ((barW - 4) * p2.hp) / 100;
+      const p2Grad = ctx.createLinearGradient(p2X, topY, p2X + barW, topY);
+      p2Grad.addColorStop(0, '#ef4444');
+      p2Grad.addColorStop(0.5, '#eab308');
+      p2Grad.addColorStop(1, '#16a34a');
+      ctx.fillStyle = p2Grad;
+      ctx.fillRect(p2X + barW - 2 - p2HpW, topY + 2, p2HpW, barH - 4);
+      ctx.strokeRect(p2X, topY, barW, barH);
+
+      // Names & Round Skulls
+      ctx.font = 'bold 16px "Russo One", sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${p1.cfg.name} (${p1.cfg.ruName})`, pad + 6, topY + 18);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(`${p2.cfg.name} (${p2.cfg.ruName})`, W - pad - 6, topY + 18);
+
+      // Energy Bars (Super Meter)
+      const eBarW = 240;
+      const eBarH = 9;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(pad, topY + barH + 6, eBarW, eBarH);
+      ctx.fillStyle = p1.energy >= 100 ? '#f43f5e' : '#38bdf8';
+      ctx.fillRect(pad, topY + barH + 6, (eBarW * p1.energy) / 100, eBarH);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(W - pad - eBarW, topY + barH + 6, eBarW, eBarH);
+      const p2EW = (eBarW * p2.energy) / 100;
+      ctx.fillStyle = p2.energy >= 100 ? '#f43f5e' : '#38bdf8';
+      ctx.fillRect(W - pad - p2EW, topY + barH + 6, p2EW, eBarH);
+
+      // Round Win Badges
+      for (let i = 0; i < 2; i++) {
+        ctx.fillStyle = i < p1.roundsWon ? '#f59e0b' : '#334155';
+        ctx.beginPath();
+        ctx.arc(pad + eBarW + 18 + i * 18, topY + barH + 10, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = i < p2.roundsWon ? '#f59e0b' : '#334155';
+        ctx.beginPath();
+        ctx.arc(W - pad - eBarW - 18 - i * 18, topY + barH + 10, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center Timer Box
+      ctx.fillStyle = '#090a0f';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(W / 2 - 36, topY - 4, 72, 42);
+      ctx.strokeRect(W / 2 - 36, topY - 4, 72, 42);
+
+      ctx.font = 'bold 26px "Russo One", sans-serif';
+      ctx.fillStyle = roundTimer <= 10 ? '#ef4444' : '#fbbf24';
+      ctx.textAlign = 'center';
+      ctx.fillText(gameMode === 'practice' ? '∞' : String(roundTimer), W / 2, topY + 27);
+
+      // Combo Counters
+      if (p1.comboCount > 1) {
+        ctx.font = 'bold 20px "Russo One", sans-serif';
+        ctx.fillStyle = '#f59e0b';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${p1.comboCount} HITS COMBO!`, pad, 95);
+      }
+      if (p2.comboCount > 1) {
+        ctx.font = 'bold 20px "Russo One", sans-serif';
+        ctx.fillStyle = '#ef4444';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${p2.comboCount} HITS COMBO!`, W - pad, 95);
+      }
+
+      // Center Floating Announcer Banner (FIGHT!, FINISH HIM!, FATALITY!)
+      if (bannerTimer > 0) {
+        bannerTimer--;
+        ctx.save();
+        ctx.font = 'bold 46px "Russo One", sans-serif';
+        ctx.fillStyle = bannerColor;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 6;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = bannerColor;
+        ctx.shadowBlur = 24;
+        ctx.strokeText(bannerMain, W / 2, H * 0.36);
+        ctx.fillText(bannerMain, W / 2, H * 0.36);
+        if (fatalityText && (gameState === 'fatality_anim' || gameState === 'match_over')) {
+          ctx.font = 'bold 20px "Inter", sans-serif';
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText(fatalityText, W / 2, H * 0.44);
+        }
+        ctx.restore();
+      }
+
+      if (gameState === 'paused') {
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.font = 'bold 42px "Russo One", sans-serif';
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПАУЗА', W / 2, H / 2);
+      }
+    }
+
+    // --- MAIN GAME LOOP ---
+    function gameLoop(now) {
+      requestAnimationFrame(gameLoop);
+      if (!ctx || !p1 || !p2) return;
+
+      if (gameState !== 'paused' && gameState !== 'menu') {
+        // State transitions
+        if (gameState === 'intro') {
+          stateTimer--;
+          if (stateTimer === 25) {
+            showFloatingBanner('FIGHT!', '#ef4444', 45);
+            sfx.play('special');
+          }
+          if (stateTimer <= 0) {
+            gameState = 'fight';
+          }
+        } else if (gameState === 'fight') {
+          if (gameMode !== 'practice' && now - lastTimerTick >= 1000) {
+            lastTimerTick = now;
+            if (roundTimer > 0) {
+              roundTimer--;
+              if (roundTimer === 0) {
+                const winner = p1.hp >= p2.hp ? p1 : p2;
+                endRound(winner);
+              }
+            }
+          }
+          updatePlayerInput(p1, p2, true);
+          if (gameMode === '2p') {
+            updatePlayerInput(p2, p1, false);
+          } else if (gameMode === '1p') {
+            updateAI(p2, p1);
+          }
+        } else if (gameState === 'finish_him') {
+          updatePlayerInput(p1, p2, true);
+          if (gameMode === '2p') updatePlayerInput(p2, p1, false);
+          else if (gameMode === '1p' && p2.roundsWon + 1 >= 2 && p1.state === 'dizzy') {
+            updateAI(p2, p1);
+          }
+          stateTimer--;
+          if (stateTimer <= 0) {
+            const winner = p1.state === 'dizzy' ? p2 : p1;
+            const loser = winner === p1 ? p2 : p1;
+            loser.state = 'dead';
+            endRound(winner);
+          }
+        } else if (gameState === 'fatality_anim') {
+          stateTimer--;
+          if (stateTimer <= 0) {
+            const winner = p1.hp > 0 ? p1 : p2;
+            endRound(winner);
+          }
+        } else if (gameState === 'round_over') {
+          stateTimer--;
+          if (stateTimer <= 0) {
+            roundNumber++;
+            startRound();
+          }
+        }
+
+        p1.update(p2);
+        p2.update(p1);
+      }
+
+      // Render Frame
+      ctx.save();
+      if (screenShake > 0) {
+        const dx = (Math.random() - 0.5) * screenShake;
+        const dy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(dx, dy);
+        screenShake = Math.max(0, screenShake - 1);
+      }
+
+      drawArena();
+      drawProjectilesAndHazards();
+      drawFighter(p1);
+      drawFighter(p2);
+
+      if (xrayFlash > 0) {
+        xrayFlash--;
+        ctx.fillStyle = `rgba(220, 38, 38, ${xrayFlash * 0.025})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      drawHUD();
+      ctx.restore();
+    }
+
+    // --- UI & ROSTER INITIALIZATION ---
+    function renderRosterCards() {
+      const grid = document.getElementById('fighterGrid');
+      grid.innerHTML = '';
+
+      Object.values(FIGHTERS).forEach((f) => {
+        const isP1 = selectedP1 === f.id;
+        const isP2 = selectedP2 === f.id;
+        const card = document.createElement('div');
+        card.className = `fighter-card bg-zinc-900/95 border-2 border-zinc-700 rounded-xl p-3 flex flex-col justify-between ${isP1 ? 'selected-p1' : ''} ${isP2 ? 'selected-p2' : ''}`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-mk text-sm sm:text-base" style="color:${f.primary}">${f.name}</span>
+              <div class="flex gap-1">
+                ${isP1 ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-black rounded">P1</span>' : ''}
+                ${isP2 ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded">P2</span>' : ''}
+              </div>
+            </div>
+            <p class="text-xs font-semibold text-zinc-200">${f.ruName} — <span class="text-zinc-400 font-normal">${f.title}</span></p>
+          </div>
+          <div class="my-2.5 h-16 rounded-lg bg-black/60 border border-zinc-800 flex items-center justify-center relative overflow-hidden">
+            <div class="w-10 h-10 rounded-full border-2 flex items-center justify-center font-mk text-lg shadow-lg" style="background:${f.secondary}; border-color:${f.primary}; color:#fff">
+              ${f.name[0]}
+            </div>
+          </div>
+          <div class="text-[11px] text-zinc-300 space-y-0.5">
+            <div>⚡ <strong class="text-amber-200">Спец 1:</strong> ${f.spec1Name}</div>
+            <div>🔥 <strong class="text-amber-200">Спец 2:</strong> ${f.spec2Name}</div>
+            <div>💀 <strong class="text-red-400">Fatality:</strong> ${f.fatalityName}</div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          sfx.play('block');
+          if (choosingSlot === 'p1') {
+            selectedP1 = f.id;
+            choosingSlot = 'p2';
+          } else {
+            selectedP2 = f.id;
+            choosingSlot = 'p1';
+          }
+          updateSlotLabels();
+          renderRosterCards();
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function updateSlotLabels() {
+      document.getElementById('lblSelectedP1').textContent = FIGHTERS[selectedP1].ruName;
+      document.getElementById('lblSelectedP2').textContent = FIGHTERS[selectedP2].ruName;
+      const btnP1 = document.getElementById('selectSlotP1');
+      const btnP2 = document.getElementById('selectSlotP2');
+      if (choosingSlot === 'p1') {
+        btnP1.className = 'px-3 py-1 rounded text-xs font-bold border border-amber-400 bg-amber-500/20 text-amber-300';
+        btnP2.className = 'px-3 py-1 rounded text-xs font-bold border border-zinc-700 bg-zinc-800/70 text-red-300';
+      } else {
+        btnP1.className = 'px-3 py-1 rounded text-xs font-bold border border-zinc-700 bg-zinc-800/70 text-amber-300';
+        btnP2.className = 'px-3 py-1 rounded text-xs font-bold border border-red-400 bg-red-500/20 text-red-200';
+      }
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      canvas.width = W;
+      canvas.height = H;
+    }
+
+    window.onload = () => {
+      canvas = document.getElementById('gameCanvas');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      renderRosterCards();
+      updateSlotLabels();
+      startNewMatch();
+      gameState = 'menu'; // Wait until user clicks "В БОЙ!"
+
+      // Slot Selector Buttons
+      document.getElementById('selectSlotP1').addEventListener('click', () => {
+        choosingSlot = 'p1';
+        updateSlotLabels();
+      });
+      document.getElementById('selectSlotP2').addEventListener('click', () => {
+        choosingSlot = 'p2';
+        updateSlotLabels();
+      });
+
+      // Start Fight Button
+      document.getElementById('btnStartFight').addEventListener('click', () => {
+        document.getElementById('rosterModal').classList.add('hidden');
+        startNewMatch();
+      });
+
+      // Top Header Buttons
+      document.getElementById('btnRoster').addEventListener('click', () => {
+        document.getElementById('movesModal').classList.add('hidden');
+        const modal = document.getElementById('rosterModal');
+        modal.classList.toggle('hidden');
+        if (!modal.classList.contains('hidden')) {
+          gameState = 'menu';
+        }
+      });
+
+      document.getElementById('btnMoves').addEventListener('click', () => {
+        document.getElementById('rosterModal').classList.add('hidden');
+        const modal = document.getElementById('movesModal');
+        modal.classList.toggle('hidden');
+      });
+
+      document.getElementById('btnCloseMoves').addEventListener('click', () => {
+        document.getElementById('movesModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnResumeFromMoves').addEventListener('click', () => {
+        document.getElementById('movesModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnPause').addEventListener('click', () => {
+        if (gameState === 'paused') {
+          gameState = 'fight';
+          document.getElementById('pauseIcon').textContent = '⏸';
+          document.getElementById('pauseText').textContent = 'Пауза';
+        } else if (gameState === 'fight') {
+          gameState = 'paused';
+          document.getElementById('pauseIcon').textContent = '▶';
+          document.getElementById('pauseText').textContent = 'Продолжить';
+        }
+      });
+
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        document.getElementById('rosterModal').classList.add('hidden');
+        document.getElementById('movesModal').classList.add('hidden');
+        startNewMatch();
+      });
+
+      document.getElementById('btnAudio').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('audioIcon').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      // Mode & Arena Selectors
+      const setModeUI = (mode) => {
+        gameMode = mode;
+        document.getElementById('mode1P').classList.toggle('mk-btn-active', mode === '1p');
+        document.getElementById('mode2P').classList.toggle('mk-btn-active', mode === '2p');
+        document.getElementById('modePractice').classList.toggle('mk-btn-active', mode === 'practice');
+        document.getElementById('aiDiffWrap').style.display = mode === '1p' ? 'flex' : 'none';
+        startNewMatch();
+      };
+
+      document.getElementById('mode1P').addEventListener('click', () => setModeUI('1p'));
+      document.getElementById('mode2P').addEventListener('click', () => setModeUI('2p'));
+      document.getElementById('modePractice').addEventListener('click', () => setModeUI('practice'));
+
+      document.getElementById('aiDifficulty').addEventListener('change', (e) => {
+        aiDifficulty = e.target.value;
+      });
+
+      document.getElementById('arenaSelect').addEventListener('change', (e) => {
+        currentArena = e.target.value;
+      });
+
+      // Keyboard Listeners
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.repeat) return;
+
+        // Player 1 Attack Triggers
+        if (e.code === 'KeyF') triggerActionForPlayer(p1, p2, 'punch');
+        if (e.code === 'KeyG') triggerActionForPlayer(p1, p2, 'kick');
+        if (e.code === 'KeyR') triggerActionForPlayer(p1, p2, 'spec1');
+        if (e.code === 'KeyT') triggerActionForPlayer(p1, p2, 'spec2');
+        if (e.code === 'KeyY') triggerActionForPlayer(p1, p2, 'xray');
+
+        // Player 2 Attack Triggers (in 2P mode)
+        if (gameMode === '2p') {
+          if (e.code === 'KeyJ' || e.code === 'Numpad1') triggerActionForPlayer(p2, p1, 'punch');
+          if (e.code === 'KeyK' || e.code === 'Numpad2') triggerActionForPlayer(p2, p1, 'kick');
+          if (e.code === 'KeyU' || e.code === 'Numpad4') triggerActionForPlayer(p2, p1, 'spec1');
+          if (e.code === 'KeyI' || e.code === 'Numpad5') triggerActionForPlayer(p2, p1, 'spec2');
+          if (e.code === 'KeyO' || e.code === 'Numpad6') triggerActionForPlayer(p2, p1, 'xray');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // On-Screen Touch / Mouse Controls
+      document.querySelectorAll('[data-action]').forEach((btn) => {
+        const act = btn.getAttribute('data-action');
+        const isHold = ['left', 'right', 'up', 'down', 'block'].includes(act);
+
+        const startAct = (e) => {
+          e.preventDefault();
+          btn.classList.add('pressed');
+          if (isHold) {
+            touchActions[act] = true;
+          } else {
+            triggerActionForPlayer(p1, p2, act);
+          }
+        };
+        const endAct = (e) => {
+          e.preventDefault();
+          btn.classList.remove('pressed');
+          if (isHold) {
+            touchActions[act] = false;
+          }
+        };
+
+        btn.addEventListener('mousedown', startAct);
+        btn.addEventListener('mouseup', endAct);
+        btn.addEventListener('mouseleave', endAct);
+        btn.addEventListener('touchstart', startAct, { passive: false });
+        btn.addEventListener('touchend', endAct, { passive: false });
+      });
+
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
