@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-accent="amber">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MORTAL KOMBAT — macOS 27 Liquid Glass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- macOS 27 Liquid Glass Header -->
+    <header class="glass-panel mk-header">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">⚔️</div>
+        <div>
+          <h1 class="brand-title font-mk">MORTAL KOMBAT</h1>
+          <p class="brand-sub" data-i18n="subtitle">Тень Турнира • macOS 27 Liquid Glass</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button id="btnRoster" type="button" class="pill-btn">
+          <span>⚔️</span> <span data-i18n="btnRoster">Выбор бойцов</span>
+        </button>
+        <button id="btnMoves" type="button" class="pill-btn">
+          <span>📜</span> <span data-i18n="btnMoves">Приёмы</span>
+        </button>
+        <button id="btnPause" type="button" class="pill-btn">
+          <span id="pauseIcon">⏸</span> <span id="pauseText" data-i18n="pause">Пауза</span>
+        </button>
+        <button id="btnRestart" type="button" class="pill-btn">
+          <span>🔄</span> <span class="hide-sm" data-i18n="restart">Заново</span>
+        </button>
+        <button id="btnAudio" type="button" class="icon-btn active" title="Audio">
+          <span id="audioIcon">🔊</span>
+        </button>
+        <button id="btnTheme" type="button" class="icon-btn" title="Theme">🌙</button>
+
+        <div class="dropdown-wrap">
+          <button id="btnAccent" type="button" class="icon-btn" title="Accent Color">🎨</button>
+          <div class="dropdown-menu" id="accentMenu">
+            <div class="accent-grid" id="accentGrid"></div>
+          </div>
+        </div>
+
+        <div class="dropdown-wrap">
+          <button id="btnLang" type="button" class="pill-btn lang-toggle-btn">
+            <span id="curLangFlag">🇷🇺</span>
+            <span id="curLangCode">RU</span>
+            <span class="chevron">▾</span>
+          </button>
+          <div class="dropdown-menu lang-dropdown" id="langMenu"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main class="mk-main">
+      <!-- Status & Mode Toolbar -->
+      <section class="glass-panel mk-toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label" data-i18n="modeLabel">Режим:</span>
+          <div class="segmented-control">
+            <button id="mode1P" type="button" class="seg-btn active" data-i18n="mode1p">1P vs ИИ</button>
+            <button id="mode2P" type="button" class="seg-btn" data-i18n="mode2p">2 Игрока</button>
+            <button id="modePractice" type="button" class="seg-btn" data-i18n="modePractice">Тренировка</button>
+          </div>
+
+          <div id="aiDiffWrap" class="toolbar-inline">
+            <span class="toolbar-label" data-i18n="aiLabel">ИИ:</span>
+            <select id="aiDifficulty" class="glass-select">
+              <option value="easy" data-i18n="aiEasy">Новичок</option>
+              <option value="normal" selected data-i18n="aiNormal">Воин</option>
+              <option value="hard" data-i18n="aiHard">Мастер (Шао Кан)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <div class="toolbar-inline">
+            <span class="toolbar-label" data-i18n="arenaLabel">Арена:</span>
+            <select id="arenaSelect" class="glass-select">
+              <option value="pit" data-i18n="arenaPit">Мост Ямы (The Pit)</option>
+              <option value="temple" data-i18n="arenaTemple">Храм Старших Богов</option>
+              <option value="nether" data-i18n="arenaNether">Преисподняя (Netherrealm)</option>
+            </select>
+          </div>
+          <div class="streak-pill">
+            <span data-i18n="streakLabel">Серия побед P1:</span>
+            <strong id="streakCount">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Arena Canvas Stage -->
+      <section id="canvasContainer" class="glass-panel canvas-stage">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Roster Modal Overlay -->
+        <div id="rosterModal" class="glass-overlay">
+          <div class="overlay-head">
+            <h2 class="font-mk overlay-title" data-i18n="chooseFighter">ВЫБЕРИ СВОЕГО БОЙЦА</h2>
+            <p class="overlay-sub" data-i18n="chooseSub">Кликните на карточку для выбора Игрока 1 и соперника, затем нажмите «В БОЙ!»</p>
+          </div>
+
+          <div class="slot-switcher">
+            <button id="selectSlotP1" type="button" class="slot-btn active-p1">
+              <span data-i18n="pickingP1">Выбираем: Игрок 1</span> (<span id="lblSelectedP1">Скорпион</span>)
+            </button>
+            <button id="selectSlotP2" type="button" class="slot-btn">
+              <span data-i18n="pickingP2">Выбираем: Соперник</span> (<span id="lblSelectedP2">Саб-Зиро</span>)
+            </button>
+          </div>
+
+          <div id="fighterGrid" class="fighter-grid"></div>
+
+          <div class="overlay-foot">
+            <div class="tip-text" id="rosterTip"></div>
+            <button id="btnStartFight" type="button" class="btn-fight font-mk" data-i18n="startFight">🔥 В БОЙ! (FIGHT!)</button>
+          </div>
+        </div>
+
+        <!-- Moves Modal Overlay -->
+        <div id="movesModal" class="glass-overlay hidden">
+          <div class="moves-header">
+            <h2 class="font-mk overlay-title-sm" data-i18n="movesTitle">📜 СПИСОК ПРИЁМОВ И УПРАВЛЕНИЕ</h2>
+            <button id="btnCloseMoves" type="button" class="pill-btn" data-i18n="close">✕ Закрыть</button>
+          </div>
+
+          <div class="moves-grid" id="movesContent"></div>
+
+          <div class="moves-specials" id="movesSpecials"></div>
+
+          <div class="moves-footer">
+            <button id="btnResumeFromMoves" type="button" class="btn-primary" data-i18n="backToFight">Вернуться к бою</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- On-Screen Arcade Controls -->
+      <section class="glass-panel controls-dock">
+        <div class="dpad-cluster">
+          <span class="toolbar-label hide-md" data-i18n="moveLabel">Движение:</span>
+          <button data-action="left" type="button" class="touch-btn dpad-side">
+            <span>◀</span><kbd>A</kbd>
+          </button>
+          <div class="dpad-vert">
+            <button data-action="up" type="button" class="touch-btn dpad-ud">
+              <span>▲</span><kbd>W</kbd>
+            </button>
+            <button data-action="down" type="button" class="touch-btn dpad-ud">
+              <span>▼</span><kbd>S</kbd>
+            </button>
+          </div>
+          <button data-action="right" type="button" class="touch-btn dpad-side">
+            <span>▶</span><kbd>D</kbd>
+          </button>
+        </div>
+
+        <div id="combatHintBar" class="combat-hint" data-i18n="readyHint">
+          Готовность к бою! Используйте клавиши или кнопки на экране.
+        </div>
+
+        <div class="action-cluster">
+          <button data-action="punch" type="button" class="touch-btn act-btn">
+            <span data-i18n="actPunch">👊 Рука</span><kbd>[F]</kbd>
+          </button>
+          <button data-action="kick" type="button" class="touch-btn act-btn">
+            <span data-i18n="actKick">🦶 Нога</span><kbd>[G]</kbd>
+          </button>
+          <button data-action="block" type="button" class="touch-btn act-btn">
+            <span data-i18n="actBlock">🛡️ Блок</span><kbd>[H]</kbd>
+          </button>
+          <button data-action="spec1" type="button" class="touch-btn act-btn act-cyan">
+            <span data-i18n="actSpec1">⚡ Спец 1</span><kbd>[R]</kbd>
+          </button>
+          <button data-action="spec2" type="button" class="touch-btn act-btn act-purple">
+            <span data-i18n="actSpec2">🔥 Спец 2</span><kbd>[T]</kbd>
+          </button>
+          <button data-action="xray" type="button" class="touch-btn act-btn act-xray">
+            <span data-i18n="actXray">💀 X-RAY / FATALITY</span><kbd>[Y]</kbd>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
